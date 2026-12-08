@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#08152e">
+<title>Кібердетектив: слід фішингової атаки</title>
+<style>
+:root{
+  --bg:#071329;--panel:#101f3d;--panel2:#15294d;--line:#29436d;
+  --text:#eef5ff;--muted:#a9bbd8;--cyan:#56d7f5;--blue:#538bff;
+  --gold:#ffd166;--green:#59d69b;--red:#ff7885;--shadow:0 18px 50px #0005;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+ margin:0;min-height:100vh;color:var(--text);
+ font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+ background:
+ radial-gradient(ellipse at 15% 5%,#12366a88,transparent 35%),
+ radial-gradient(ellipse at 90% 35%,#164b6580,transparent 30%),
+ linear-gradient(145deg,#061126,#0b1c39 55%,#071329);
+}
+button{font:inherit}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.shell{width:min(1120px,calc(100% - 32px));margin:auto;padding:24px 0 54px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:900;letter-spacing:.08em;font-size:.9rem}
+.brand-mark{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#1c8eb6,#315be1);box-shadow:0 8px 25px #1a8fc455;font-size:1.35rem}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+.ghost,.sound-btn{border:1px solid var(--line);background:#102243;color:var(--text);border-radius:12px;padding:9px 12px;cursor:pointer}
+.ghost:hover,.sound-btn:hover{border-color:var(--cyan)}
+.screen{display:none;animation:appear .45s ease both}
+.screen.active{display:block}
+@keyframes appear{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.hero,.panel{background:linear-gradient(145deg,#122749ed,#0c1c37f2);border:1px solid #29436d;border-radius:26px;box-shadow:var(--shadow)}
+.hero{padding:clamp(22px,5vw,54px);display:grid;grid-template-columns:1.15fr .85fr;gap:30px;align-items:center;overflow:hidden;position:relative}
+.hero:after{content:"";position:absolute;width:360px;height:360px;border:1px solid #56d7f522;border-radius:50%;right:-100px;top:-130px;box-shadow:0 0 0 35px #56d7f20a,0 0 0 75px #56d7f207;pointer-events:none}
+.eyebrow{color:var(--cyan);font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:.75rem}
+h1{font-size:clamp(2.2rem,5vw,4.5rem);line-height:1.02;margin:14px 0 18px;letter-spacing:-.045em}
+h1 span{color:var(--cyan)}
+.lead{color:#c4d3e9;font-size:1.08rem;line-height:1.7;max-width:650px}
+.hero-art{min-height:280px;display:grid;place-items:center;position:relative}
+.detective{font-size:clamp(8rem,19vw,13rem);filter:drop-shadow(0 15px 20px #0008);animation:float 4s ease-in-out infinite;z-index:1}
+.orbit{position:absolute;width:250px;height:250px;border:1px dashed #56d7f588;border-radius:50%;animation:spin 24s linear infinite}
+.orbit:before,.orbit:after{content:"✦";position:absolute;color:var(--gold);font-size:1.5rem}
+.orbit:before{top:18px;left:34px}.orbit:after{bottom:18px;right:28px;color:var(--cyan)}
+@keyframes float{50%{transform:translateY(-12px) rotate(2deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.btn{border:0;border-radius:14px;padding:14px 21px;font-weight:850;cursor:pointer;transition:.2s;display:inline-flex;align-items:center;justify-content:center;gap:9px}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.btn-primary{color:#06152b;background:linear-gradient(100deg,var(--cyan),#8de8f4);box-shadow:0 9px 25px #56d7f533}
+.btn-secondary{color:var(--text);background:#1b3764;border:1px solid #3c5e91}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+.note{color:var(--muted);font-size:.88rem;line-height:1.55;margin-top:18px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+.stat{background:#0a1a34;border:1px solid var(--line);border-radius:16px;padding:14px}
+.stat b{display:block;color:var(--gold);font-size:1.35rem}.stat small{color:var(--muted)}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin:12px 0 18px}
+.section-head h2{margin:0;font-size:clamp(1.5rem,3vw,2.2rem)}
+.section-head p{color:var(--muted);margin:6px 0 0}
+.map-panel{padding:clamp(18px,3vw,30px)}
+.map-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;position:relative}
+.map-grid:before{content:"";position:absolute;top:37px;left:8%;right:8%;height:3px;background:linear-gradient(90deg,var(--cyan),#34517a);z-index:0}
+.mission-node{position:relative;z-index:1;text-align:center;background:transparent;border:0;color:var(--text);cursor:pointer;padding:0 4px}
+.node-icon{width:76px;height:76px;margin:0 auto 12px;border-radius:23px;background:#142b50;border:2px solid #35527c;display:grid;place-items:center;font-size:2rem;box-shadow:0 8px 20px #0004;transition:.2s}
+.mission-node:hover .node-icon{transform:translateY(-5px);border-color:var(--cyan)}
+.mission-node.done .node-icon{background:#123c3b;border-color:var(--green)}
+.mission-node.current .node-icon{border-color:var(--gold);box-shadow:0 0 0 5px #ffd16620}
+.mission-node.locked{opacity:.4;cursor:not-allowed}
+.mission-node strong{display:block;font-size:.88rem}.mission-node small{color:var(--muted)}
+.map-footer{display:flex;justify-content:space-between;gap:16px;align-items:center;margin-top:28px;padding-top:20px;border-top:1px solid var(--line);flex-wrap:wrap}
+.progress-wrap{flex:1;min-width:190px}
+.progress-label{display:flex;justify-content:space-between;color:var(--muted);font-size:.85rem;margin-bottom:8px}
+.progress{height:10px;background:#07152b;border-radius:20px;overflow:hidden;border:1px solid #29436d}
+.progress>span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--green));border-radius:20px;transition:width .5s}
+.mission-layout{display:grid;grid-template-columns:.82fr 1.18fr;gap:18px}
+.mission-visual{min-height:370px;padding:25px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;position:relative}
+.visual-emoji{font-size:clamp(6rem,13vw,9rem);text-align:center;margin:auto;filter:drop-shadow(0 15px 20px #0007);animation:float 4s ease-in-out infinite}
+.visual-caption{color:var(--muted);font-size:.9rem;line-height:1.5}
+.mission-content{padding:clamp(18px,3vw,30px)}
+.mission-kicker{color:var(--cyan);font-size:.78rem;letter-spacing:.12em;font-weight:850;text-transform:uppercase}
+.mission-content h2{font-size:clamp(1.6rem,3vw,2.3rem);margin:8px 0 12px}
+.story{color:#d1def0;line-height:1.7;margin:0 0 20px}
+.challenge{background:#0a1932;border:1px solid #29436d;border-radius:16px;padding:16px;margin-bottom:16px}
+.challenge strong{display:block;margin-bottom:7px}
+.options{display:grid;gap:10px}
+.option{display:flex;align-items:flex-start;gap:12px;text-align:left;color:var(--text);background:#14294b;border:1px solid #304d78;border-radius:14px;padding:14px;cursor:pointer;transition:.18s;line-height:1.45}
+.option:hover{border-color:var(--cyan);background:#18345d}
+.option .letter{flex:0 0 30px;height:30px;display:grid;place-items:center;background:#213f6d;border-radius:9px;font-weight:900;color:var(--cyan)}
+.option:disabled{cursor:default;opacity:.85}
+.option.correct{border-color:var(--green);background:#103b38}
+.option.wrong{border-color:var(--red);background:#482638}
+.feedback{display:none;margin-top:16px;padding:16px;border-radius:15px;line-height:1.6}
+.feedback.show{display:block;animation:appear .3s ease}
+.feedback.good{background:#103b38;border:1px solid #348f72}
+.feedback.bad{background:#442536;border:1px solid #a94d66}
+.feedback h3{margin:0 0 6px;font-size:1.05rem}
+.evidence{display:flex;gap:12px;align-items:center;margin-top:13px;padding:12px;background:#0b203b;border:1px dashed #4d789b;border-radius:13px}
+.evidence .seal{font-size:1.8rem}
+.feedback-actions{display:flex;justify-content:flex-end;margin-top:15px}
+.final-card{text-align:center;padding:clamp(24px,5vw,48px)}
+.trophy{font-size:5rem;animation:float 3s ease-in-out infinite}
+.final-score{font-size:clamp(3rem,8vw,5.5rem);font-weight:950;color:var(--gold);line-height:1}
+.rank{font-size:1.35rem;color:var(--cyan);font-weight:900;margin:10px 0}
+.evidence-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:22px 0}
+.evidence-card{background:#0b1d38;border:1px solid var(--line);border-radius:14px;padding:13px 7px}
+.evidence-card span{display:block;font-size:1.8rem;margin-bottom:5px}
+.evidence-card small{color:var(--muted);font-size:.74rem}
+.rules{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;text-align:left;margin:20px auto;max-width:720px}
+.rule{background:#0b1d38;border:1px solid var(--line);padding:12px;border-radius:12px;color:#d4e2f5}
+.final-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:24px}
+.diploma{display:none}
+.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,20px);background:#132b4e;border:1px solid var(--cyan);color:white;padding:12px 18px;border-radius:12px;opacity:0;pointer-events:none;transition:.25s;z-index:10;box-shadow:var(--shadow)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.footer{text-align:center;color:#8095b6;font-size:.8rem;margin-top:24px}
+@media(max-width:760px){
+ .hero{grid-template-columns:1fr}.hero-art{min-height:190px;grid-row:1}.detective{font-size:8rem}.orbit{width:180px;height:180px}
+ .mission-layout{grid-template-columns:1fr}.mission-visual{min-height:210px}.visual-emoji{font-size:6rem}
+ .map-grid{grid-template-columns:1fr;gap:8px}.map-grid:before{top:35px;bottom:35px;left:37px;right:auto;width:3px;height:auto}
+ .mission-node{display:flex;align-items:center;text-align:left;gap:14px;padding:5px}.node-icon{width:62px;height:62px;flex:0 0 62px;margin:0;border-radius:18px}
+ .mission-node small{display:block}.evidence-grid{grid-template-columns:repeat(3,1fr)}
+ .stats{grid-template-columns:1fr}
+}
+@media(max-width:430px){.shell{width:min(100% - 20px,1120px);padding-top:12px}.brand{font-size:.72rem}.brand-mark{width:36px;height:36px}.topbar{align-items:flex-start}.rules{grid-template-columns:1fr}.evidence-grid{grid-template-columns:repeat(2,1fr)}}
+@media print{
+ @page{size:A4 landscape;margin:12mm}
+ body{background:white!important;color:#14213a!important}
+ body *{visibility:hidden!important}
+ #diplomaPrint,#diplomaPrint *{visibility:visible!important}
+ #diplomaPrint{display:flex!important;position:absolute;inset:0;width:100%;height:100%;align-items:center;justify-content:center}
+ .diploma-inner{width:100%;height:100%;border:9px double #1d5b83;padding:28px;text-align:center;display:flex;flex-direction:column;justify-content:center;color:#173451;background:#f8fcff}
+ .diploma-inner h1{font-size:42px;color:#174b73;margin:8px 0}
+ .diploma-inner .diploma-name{font-size:32px;border-bottom:2px solid #5d819a;max-width:620px;margin:24px auto 12px;padding:8px 30px;min-width:350px}
+ .diploma-inner p{font-size:18px;line-height:1.5;color:#28445e}
+ .diploma-inner .medal{font-size:58px}
+ .diploma-inner .diploma-score{font-size:25px;font-weight:900;color:#986b0c}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+ <header class="topbar">
+  <div class="brand"><div class="brand-mark">🔎</div><div>КІБЕРПАТРУЛЬ <span style="color:var(--cyan)">/ НАВЧАЛЬНА МІСІЯ</span></div></div>
+  <div class="top-actions">
+   <button class="sound-btn" id="soundToggle" aria-label="Увімкнути або вимкнути звук">🔊 Звук: увімк.</button>
+   <button class="ghost" id="resetTop" title="Почати гру спочатку">↻ Спочатку</button>
+  </div>
+ </header>
+
+ <main>
+  <section class="screen active" id="startScreen">
+   <div class="hero">
+    <div>
+     <div class="eyebrow">Секретна справа № 006 · 6 клас</div>
+     <h1>КІБЕР<span>ДЕТЕКТИВ</span></h1>
+     <p class="lead">Слід фішингової атаки</p>
+     <p class="lead">У компанії «ТехноСвіт» з'явилися підозрілі листи та повідомлення. Хтось намагається виманити дані працівників. Твоя місія — дослідити цифрові сліди, ухвалити безпечні рішення та захистити компанію!</p>
+     <div class="hero-actions">
+      <button class="btn btn-primary" id="startBtn">Почати розслідування <span>→</span></button>
+      <button class="btn btn-secondary" id="howBtn">Правила гри</button>
+     </div>
+     <div class="note">🎯 5 місій · 5 доказів · максимум 50 балів · приблизно 10–15 хвилин</div>
+    </div>
+    <div class="hero-art" aria-label="Юний кібердетектив"><div class="orbit"></div><div class="detective">🕵️‍♂️</div></div>
+   </div>
+   <div class="stats">
+    <div class="stat"><b>01–05</b><small>П'ять етапів розслідування</small></div>
+    <div class="stat"><b>+10</b><small>Балів за правильне рішення</small></div>
+    <div class="stat"><b>🏆</b><small>Диплом після фіналу</small></div>
+   </div>
+  </section>
+
+  <section class="screen" id="mapScreen">
+   <div class="section-head"><div><div class="eyebrow">Штаб розслідування</div><h2>Карта місій</h2><p>Пройди всі п'ять етапів, щоб зібрати повну картину атаки.</p></div><div class="eyebrow" id="mapScore">0 / 50 балів</div></div>
+   <div class="panel map-panel">
+    <div class="map-grid" id="missionMap"></div>
+    <div class="map-footer">
+     <div class="progress-wrap"><div class="progress-label"><span>Загальний прогрес</span><b id="mapProgressText">0 із 5 місій</b></div><div class="progress"><span id="mapProgress"></span></div></div>
+     <button class="btn btn-primary" id="continueBtn">До наступної місії →</button>
+    </div>
+   </div>
+   <p class="note">Порада детектива: уважно читай умову. Після вибору ти побачиш пояснення та отримаєш цифровий доказ.</p>
+  </section>
+
+  <section class="screen" id="missionScreen">
+   <div class="section-head"><div><div class="eyebrow" id="missionNumber">Місія 1 із 5</div><h2 id="missionTitle">Підозрілий лист</h2></div><div class="eyebrow" id="scoreNow">0 / 50 балів</div></div>
+   <div class="progress-wrap" style="margin-bottom:16px"><div class="progress-label"><span>Прогрес розслідування</span><b id="missionProgressText">0%</b></div><div class="progress"><span id="missionProgress"></span></div></div>
+   <div class="mission-layout">
+    <aside class="panel mission-visual">
+     <div class="eyebrow">Матеріали справи</div>
+     <div class="visual-emoji" id="missionEmoji">📧</div>
+     <div class="visual-caption" id="visualCaption">У поштовій скриньці знайдено підозріле повідомлення.</div>
+    </aside>
+    <article class="panel mission-content">
+     <div class="mission-kicker" id="missionKicker">Цифровий слід 01</div>
+     <h2 id="questionTitle">Що робитиме детектив?</h2>
+     <p class="story" id="storyText"></p>
+     <div class="challenge"><strong>🔍 Твоє завдання</strong><span id="challengeText"></span></div>
+     <div class="options" id="options"></div>
+     <div class="feedback" id="feedback" aria-live="polite"></div>
+     <div class="feedback-actions"><button class="btn btn-primary" id="nextMissionBtn" style="display:none">Далі →</button></div>
+    </article>
+   </div>
+  </section>
+
+  <section class="screen" id="finalScreen">
+   <div class="panel final-card">
+    <div class="eyebrow">Справа № 006 · Розслідування завершено</div>
+    <div class="trophy">🏆</div>
+    <h2 style="font-size:clamp(2rem,5vw,3rem);margin:10px 0">Чудова робота, детективе!</h2>
+    <div class="final-score" id="finalScore">0/50</div>
+    <div class="rank" id="finalRank">Початківець у кібербезпеці</div>
+    <p class="lead" style="margin:10px auto;max-width:700px" id="finalMessage"></p>
+    <h3>Твоя колекція доказів</h3>
+    <div class="evidence-grid" id="evidenceGrid"></div>
+    <h3>П'ять правил кібербезпеки</h3>
+    <div class="rules">
+     <div class="rule">📧 Перевіряй адресу відправника та зміст листа.</div>
+     <div class="rule">📎 Не відкривай невідомі вкладення.</div>
+     <div class="rule">🔐 Використовуй унікальні надійні паролі та двофакторний захист.</div>
+     <div class="rule">🔗 Не переходь за підозрілими посиланнями.</div>
+     <div class="rule">🛡️ Повідомляй відповідальну особу про підозрілі ситуації.</div>
+    </div>
+    <div class="final-actions">
+     <button class="btn btn-primary" id="diplomaBtn">🎓 Отримати диплом</button>
+     <button class="btn btn-secondary" id="replayBtn">↻ Пройти ще раз</button>
+    </div>
+    <p class="note">Диплом можна роздрукувати або зберегти у форматі PDF через вікно друку браузера.</p>
+   </div>
+  </section>
+ </main>
+ <footer class="footer">Навчальна гра з цифрової грамотності · Пам'ятай: зупинись, перевір, повідом.</footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<div class="diploma" id="diplomaPrint">
+ <div class="diploma-inner">
+  <div class="medal">🏅</div>
+  <div style="letter-spacing:.18em;font-weight:900;color:#26769a">КОМПАНІЯ «ТЕХНОСВІТ» · НАВЧАЛЬНА ВІДЗНАКА</div>
+  <h1>ДИПЛОМ КІБЕРДЕТЕКТИВА</h1>
+  <p>Нагороджується</p>
+  <div class="diploma-name" id="diplomaName">Ім'я учня / учениці</div>
+  <p>за успішне проходження навчального вебквесту<br><b>«Кібердетектив: слід фішингової атаки»</b><br>та демонстрацію знань із безпечної поведінки в цифровому середовищі.</p>
+  <div class="diploma-score" id="diplomaScore">Результат: 0 із 50 балів</div>
+  <p style="margin-top:28px">Дата: <span id="diplomaDate"></span></p>
+  <p style="font-size:14px;color:#68839a">Будь уважним у мережі. Перевіряй. Захищай. Повідомляй.</p>
+ </div>
+</div>
+
+<script>
+const missions = [
+ {
+  title:"Підозрілий лист",emoji:"📧",caption:"У поштовій скриньці працівника знайдено лист із терміновою вимогою.",
+  kicker:"Цифровий слід 01 · Електронна пошта",
+  story:"Працівник компанії отримав лист нібито від служби підтримки. У повідомленні написано: «Ваш обліковий запис буде заблоковано! Негайно надішліть пароль для перевірки». Адреса відправника виглядає незвично.",
+  challenge:"Як має діяти працівник?",
+  options:[
+   {text:"Відповісти на лист і надіслати пароль, щоб уникнути блокування.",good:false,feedback:"Це небезпечно! Справжні служби підтримки не повинні просити пароль у листі. Передавання пароля може дати стороннім доступ до облікового запису.",consequence:"Зловмисник може отримати доступ до облікового запису. Детектив втрачає час на відновлення безпеки."},
+   {text:"Не відповідати, перевірити адресу відправника та повідомити відповідального за безпеку.",good:true,feedback:"Правильно! Ти помітив ознаки фішингу: терміновість, погроза блокуванням і вимога надати пароль. Підозрілий лист слід перевірити через офіційний канал.",consequence:"Компанія вчасно дізнається про спробу обману й може попередити інших працівників."},
+   {text:"Переслати лист усім колегам із порадою натиснути на посилання в ньому.",good:false,feedback:"Не варто поширювати підозрілий лист як звичайну рекомендацію. Так можна збільшити кількість людей, які потраплять у пастку.",consequence:"Підозріле повідомлення розходиться компанією та створює додатковий ризик."}
+  ],
+  evidence:"Підозрілий лист",symbol:"✉️"
+ },
+ {
+  title:"Небезпечне вкладення",emoji:"📎",caption:"До повідомлення прикріплено файл із незнайомим розширенням.",
+  kicker:"Цифровий слід 02 · Файли та вкладення",
+  story:"До листа додано файл із назвою «Premiya_2026.exe». У тексті обіцяють премію та просять відкрити вкладення, щоб переглянути подробиці. Ти не очікував на цей файл.",
+  challenge:"Яке рішення буде найбезпечнішим?",
+  options:[
+   {text:"Відкрити файл, адже назва обіцяє премію.",good:false,feedback:"Назва файлу не доводить, що він безпечний. Невідомі виконувані файли можуть бути небезпечними. Не відкривай вкладення, на яке не очікував.",consequence:"Ризик для пристрою та даних зростає. Потрібна допомога відповідального за технічну безпеку."},
+   {text:"Переслати вкладення друзям, щоб вони перевірили його першими.",good:false,feedback:"Пересилання не робить файл безпечним і поширює потенційну загрозу. Не передавай підозрілий файл іншим користувачам.",consequence:"Інші люди також можуть помилково відкрити небезпечне вкладення."},
+   {text:"Не відкривати файл, перевірити повідомлення через офіційний канал і сповістити адміністратора.",good:true,feedback:"Саме так! Якщо ти не очікував на файл, не відкривай його. Перевір інформацію в незалежний спосіб і повідом відповідальну особу.",consequence:"Потенційно небезпечний файл залишається невідкритим, а фахівці можуть його перевірити."}
+  ],
+  evidence:"Невідоме вкладення",symbol:"📎"
+ },
+ {
+  title:"Таємниця пароля",emoji:"🔐",caption:"Детектив перевіряє, чи надійно захищені облікові записи.",
+  kicker:"Цифровий слід 03 · Захист паролів",
+  story:"Під час перевірки з'ясувалося, що один працівник використовує простий пароль «12345678» для кількох сервісів. Такий пароль легко вгадати, а повторне використання збільшує ризик.",
+  challenge:"Що порадиш працівникові?",
+  options:[
+   {text:"Залишити пароль без змін, щоб не забути його.",good:false,feedback:"Простий пароль легко вгадати, а повторне використання одного пароля створює ризик для кількох облікових записів.",consequence:"Якщо пароль стане відомим стороннім, під загрозою можуть опинитися різні сервіси."},
+   {text:"Створити довгий унікальний пароль для кожного сервісу та ввімкнути двофакторну автентифікацію.",good:true,feedback:"Чудове рішення! Довгі унікальні паролі зменшують ризик, а двофакторна автентифікація додає ще один рівень захисту. Для зберігання паролів можна використовувати надійний менеджер паролів.",consequence:"Облікові записи краще захищені навіть у разі витоку одного пароля."},
+   {text:"Записати пароль на папірці та залишити біля комп'ютера.",good:false,feedback:"Папірець біля комп'ютера можуть побачити інші люди. Краще використовувати надійний менеджер паролів і не повідомляти пароль стороннім.",consequence:"Пароль може стати доступним людям, які не мають права користуватися цим обліковим записом."}
+  ],
+  evidence:"Слабкий пароль",symbol:"🔑"
+ },
+ {
+  title:"Пастка посилання",emoji:"🔗",caption:"Невідомий сайт обіцяє подарунок, якщо негайно перейти за посиланням.",
+  kicker:"Цифровий слід 04 · Підозрілі посилання",
+  story:"На екрані з'явилося повідомлення: «Вітаємо! Ви виграли смартфон. Заберіть подарунок просто зараз!» У повідомленні є посилання на сайт із незнайомою адресою. Для отримання подарунка просять ввести особисті дані.",
+  challenge:"Як правильно вчинити?",
+  options:[
+   {text:"Перейти за посиланням і ввести дані, щоб отримати подарунок.",good:false,feedback:"Не поспішай! Обіцянка несподіваного подарунка й вимога ввести дані — типові ознаки шахрайства. Не вводь особисту інформацію на підозрілих сайтах.",consequence:"Особисті дані можуть потрапити до сторонніх осіб."},
+   {text:"Переслати повідомлення друзям, щоб вони теж отримали подарунок.",good:false,feedback:"Пересилання підозрілого повідомлення поширює можливу пастку. Спершу потрібно перевірити інформацію через офіційні джерела.",consequence:"Друзі можуть повірити повідомленню та перейти на сумнівний сайт."},
+   {text:"Не відкривати посилання, не вводити дані та перевірити акцію на офіційному сайті.",good:true,feedback:"Правильно! Не переходь за сумнівним посиланням. Самостійно відкрий офіційний сайт, набравши його адресу, або звернися до відповідальної особи.",consequence:"Ти не передаєш дані невідомому сайту й допомагаєш зупинити поширення фішингу."}
+  ],
+  evidence:"Підозріле посилання",symbol:"🔗"
+ },
+ {
+  title:"Порятунок компанії",emoji:"🛡️",caption:"Ти зібрав докази. Час обрати правильний план реагування.",
+  kicker:"Цифровий слід 05 · Реагування на інцидент",
+  story:"Ти з'ясував, що працівники отримували підозрілі листи, невідомі вкладення та посилання. Тепер потрібно повідомити про ситуацію так, щоб допомогти компанії захиститися.",
+  challenge:"Який план дій обереш?",
+  options:[
+   {text:"Нічого не робити: можливо, проблема зникне сама.",good:false,feedback:"Ігнорування підозрілих повідомлень не усуває загрозу. Про можливий інцидент потрібно повідомити відповідальну особу.",consequence:"Інші працівники можуть не знати про небезпеку й продовжувати ризиковані дії."},
+   {text:"Повідомити адміністратора, діяти за його інструкціями та попередити колег офіційним каналом.",good:true,feedback:"Чудово! Це відповідальна поведінка. Повідом фахівця, збережи інформацію про підозріле повідомлення відповідно до його інструкцій і попередь інших через офіційний канал.",consequence:"Компанія отримує інформацію про інцидент і може організовано захистити працівників та дані."},
+   {text:"Самостійно видалити всі файли на комп'ютерах компанії.",good:false,feedback:"Не можна самостійно видаляти файли або втручатися в роботу пристроїв. Це може знищити важливу інформацію. Потрібно діяти за вказівками фахівця.",consequence:"Можна втратити важливі робочі дані та ускладнити розслідування."}
+  ],
+  evidence:"План реагування",symbol:"🛡️"
+ }
+];
+
+let score=0,completed=0,current=0,answers=[],soundOn=true;
+const $=id=>document.getElementById(id);
+function showScreen(id){
+ document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+ $(id).classList.add("active");window.scrollTo({top:0,behavior:"smooth"});
+}
+function beep(kind="click"){
+ if(!soundOn)return;
+ try{
+  const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+  const ctx=new C(),osc=ctx.createOscillator(),gain=ctx.createGain();
+  osc.connect(gain);gain.connect(ctx.destination);
+  const good=kind==="good";osc.type="sine";osc.frequency.setValueAtTime(good?660:kind==="bad"?190:420,ctx.currentTime);
+  if(good)osc.frequency.exponentialRampToValueAtTime(990,ctx.currentTime+.16);
+  gain.gain.setValueAtTime(.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.12,ctx.currentTime+.02);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.24);
+  osc.start();osc.stop(ctx.currentTime+.25);osc.onended=()=>ctx.close();
+ }catch(e){}
+}
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2200)}
+function saveProgress(){
+ try{localStorage.setItem("cyberDetectiveProgress",JSON.stringify({score,completed,current,answers}));}catch(e){}
+}
+function resetGame(){
+ score=0;completed=0;current=0;answers=[];saveProgress();renderMap();showScreen("startScreen");beep();
+}
+function renderMap(){
+ const map=$("missionMap");map.innerHTML="";
+ missions.forEach((m,i)=>{
+  const done=answers[i]!==undefined,unlocked=i===0||i<=completed;
+  const b=document.createElement("button");b.className="mission-node"+(done?" done":"")+(i===completed&&!done?" current":"")+(unlocked?"":" locked");
+  b.disabled=!unlocked;b.innerHTML=`<span class="node-icon">${done?"✓":m.emoji}</span><span><strong>${i+1}. ${m.title}</strong><small>${done?"Місію завершено":unlocked?"Доступна місія":"Спочатку пройди попередню"}</small></span>`;
+  b.addEventListener("click",()=>{if(unlocked){current=i;renderMission();showScreen("missionScreen");beep();}});
+  map.appendChild(b);
+ });
+ $("mapScore").textContent=`${score} / 50 балів`;
+ $("mapProgressText").textContent=`${completed} із 5 місій`;
+ $("mapProgress").style.width=(completed/5*100)+"%";
+ $("continueBtn").textContent=completed>=5?"Переглянути результат →":"До місії "+(completed+1)+" →";
+}
+function renderMission(){
+ const m=missions[current];$("missionNumber").textContent=`Місія ${current+1} із 5`;
+ $("missionTitle").textContent=m.title;$("scoreNow").textContent=`${score} / 50 балів`;
+ $("missionProgressText").textContent=Math.round(completed/5*100)+"%";
+ $("missionProgress").style.width=(completed/5*100)+"%";
+ $("missionEmoji").textContent=m.emoji;$("visualCaption").textContent=m.caption;
+ $("missionKicker").textContent=m.kicker;$("questionTitle").textContent="Що робитиме детектив?";
+ $("storyText").textContent=m.story;$("challengeText").textContent=m.challenge;
+ const options=$("options");options.innerHTML="";
+ const prior=answers[current];
+ m.options.forEach((o,i)=>{
+  const b=document.createElement("button");b.className="option";
+  b.innerHTML=`<span class="letter">${String.fromCharCode(65+i)}</span><span>${o.text}</span>`;
+  if(prior!==undefined){b.disabled=true;if(i===prior)b.classList.add(o.good?"correct":"wrong");}
+  b.addEventListener("click",()=>choose(i));options.appendChild(b);
+ });
+ const fb=$("feedback");fb.className="feedback";fb.innerHTML="";
+ $("nextMissionBtn").style.display=prior!==undefined?"inline-flex":"none";
+ if(prior!==undefined)showFeedback(prior,false);
+ $("nextMissionBtn").textContent=current===4?"Завершити розслідування →":"На карту місій →";
+}
+function choose(index){
+ if(answers[current]!==undefined)return;
+ const m=missions[current],o=m.options[index];
+ answers[current]=index;completed++;
+ if(o.good)score+=10;
+ beep(o.good?"good":"bad");saveProgress();
+ [...$("options").children].forEach((b,i)=>{b.disabled=true;if(i===index)b.classList.add(o.good?"correct":"wrong");});
+ showFeedback(index,true);
+ $("scoreNow").textContent=`${score} / 50 балів`;
+ $("missionProgressText").textContent=Math.round(completed/5*100)+"%";
+ $("missionProgress").style.width=(completed/5*100)+"%";
+ $("nextMissionBtn").style.display="inline-flex";
+}
+function showFeedback(index,animate){
+ const m=missions[current],o=m.options[index],fb=$("feedback");
+ fb.className="feedback show "+(o.good?"good":"bad");
+ fb.innerHTML=`<h3>${o.good?"✅ Правильне рішення! +10 балів":"⚠️ Це ризикований вибір. +0 балів"}</h3><div>${o.feedback}</div><div style="margin-top:9px"><b>Наслідок:</b> ${o.consequence}</div><div class="evidence"><span class="seal">🗂️</span><div><b>Доказ отримано: ${m.evidence}</b><div style="color:var(--muted);font-size:.85rem">Ти додав(ла) цей цифровий слід до матеріалів справи.</div></div></div>`;
+ if(animate)fb.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function finish(){
+ $("finalScore").textContent=`${score}/50`;
+ let rank,msg;
+ if(score===50){rank="Елітний кібердетектив!";msg="Ти безпомилково розпізнав(ла) небезпеки та обрав(ла) безпечні рішення. Компанія «ТехноСвіт» захищена!";}
+ else if(score>=30){rank="Досвідчений детектив!";msg="Ти добре впорався(лася) з розслідуванням. Повтори правила для тих ситуацій, де вибір був ризикованим.";}
+ else if(score>=10){rank="Молодий слідчий!";msg="Ти вже знаєш важливі правила кібербезпеки. Переглянь пояснення та спробуй ще раз, щоб закріпити знання.";}
+ else{rank="Початківець у кібербезпеці!";msg="Кожен детектив починає з навчання. Прочитай пояснення до місій і пройди квест повторно — тепер ти знатимеш більше!";}
+ $("finalRank").textContent=rank;$("finalMessage").textContent=msg;
+ $("evidenceGrid").innerHTML="";
+ missions.forEach((m,i)=>{
+  const d=document.createElement("div");d.className="evidence-card";
+  d.innerHTML=`<span>${m.symbol}</span><b>${i+1}. ${m.evidence}</b><br><small>${m.options[answers[i]].good?"Рішення безпечне":"Потрібно повторити"}</small>`;
+  $("evidenceGrid").appendChild(d);
+ });
+ saveProgress();showScreen("finalScreen");beep("good");
+}
+$("startBtn").addEventListener("click",()=>{renderMap();showScreen("mapScreen");beep();});
+$("howBtn").addEventListener("click",()=>toast("Прочитай ситуацію, обери одну дію та переглянь наслідки. За безпечне рішення — 10 балів."));
+$("continueBtn").addEventListener("click",()=>{if(completed>=5){finish();return;}current=completed;renderMission();showScreen("missionScreen");beep();});
+$("nextMissionBtn").addEventListener("click",()=>{if(current===4){finish();return;}renderMap();showScreen("mapScreen");beep();});
+$("resetTop").addEventListener("click",()=>{if(confirm("Почати розслідування спочатку? Поточний результат буде скинуто."))resetGame();});
+$("replayBtn").addEventListener("click",resetGame);
+$("soundToggle").addEventListener("click",()=>{soundOn=!soundOn;$("soundToggle").textContent=soundOn?"🔊 Звук: увімк.":"🔇 Звук: вимк.";if(soundOn)beep();});
+$("diplomaBtn").addEventListener("click",()=>{
+ const name=prompt("Введи ім'я та прізвище для диплома (необов'язково):",""); 
+ $("diplomaName").textContent=(name||"Ім'я учня / учениці").trim();
+ $("diplomaScore").textContent=`Результат: ${score} із 50 балів · ${$("finalRank").textContent}`;
+ $("diplomaDate").textContent=new Date().toLocaleDateString("uk-UA");
+ window.print();
+});
+renderMap();
+</script>
+</body>
+</html>
